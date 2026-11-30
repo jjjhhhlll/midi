@@ -238,13 +238,14 @@ SynthDef(\sweep, {
 	dur = \duration.kr(120/140);
 
 	snd = Saw.ar(Env.pairs([[0, freq], [lowdur, freq], [lowdur*2, freq * 2], [dur - lowdur - (lowdur *2), freq * 2]]).kr() * [ 1, 2, 3] ).sum;
-	1.do {
-		snd = RLPF.ar(snd, LFNoise2.kr(rate).linexp(-1, 1, 1000, 2500), 0.25);
+	2.do {
+		snd = RLPF.ar(snd, LFNoise2.kr(rate).linexp(-1, 1, 1000, 2500), 0.28);
 	};
 	snd = snd + HPF.ar(Splay.ar(DelayC.ar(snd, 0.1, LFNoise2.kr(3 ! 5).linlin(-1 , 1, 0, 0.005))), 1000);
-	snd = (snd * 1).fold2;
-	snd = snd * Env.linen(0.01, dur, 0.01).ar(Done.freeSelf);
-	snd = snd * -13.dbamp;
+	snd = snd.fold2;
+	snd = snd * Env.linen(0.01, dur, 0.1).ar(Done.freeSelf);
+	snd = snd * -25.dbamp;
+	snd = Limiter.ar(snd);
 	Out.ar(\out.kr(0), snd);
 }).add;
 
@@ -253,7 +254,6 @@ SynthDef(\sweep, {
 Synth(\sweep,  [freq: 38.midicps * 2, duration: (30/160)*8, lowDuration: 30/160]);
 Synth(\sweep,  [freq: 36.midicps * 2, duration: (30/160)*8, lowDuration: 30/160]);
 Synth(\sweep,  [freq: 33.midicps * 2, duration: (30/160)*8, lowDuration: 30/160]);
-
 
 Synth(\guitar, [ freq: 38.midicps, dur: 3.0 ]);
 Synth(\kick, [ freq: 65 ]);
@@ -430,9 +430,9 @@ section1 = Routine({
 			(beat * 0.5).wait;
 			s.bind { Synth(\kick2, [ amp: [0.8, 0.7].choose ]) };
 			(beat * 1.0).wait;
-			s.bind { Synth(\kick2, [ amp: [0.5, 0.3].choose ] ) };
+			s.bind { Synth(\kick, [ amp: [0.5, 0.3].choose ] ) };
 			(beat * 0.5).wait;
-			s.bind { Synth(\kick, [ amp: 1.05, freq: 80 ]) };
+			s.bind { Synth(\kick2, [ amp: 1.05, freq: 80 ]) };
 			(beat * 0.5).wait;
 			s.bind { Synth(\snare, [ delay: 7/140 ]) };
 			(beat * 0.5).wait;
@@ -444,7 +444,7 @@ section1 = Routine({
 			(beat * 0.5).wait;
 			s.bind { Synth(\kick, [ amp: 0.4, freq: 75 ]) };
 			(beat * 1.5).wait;
-			s.bind { Synth(\kick, [ amp: [0.4, 0.1, 0.5].choose, freq: 73 ]) };
+			s.bind { Synth(\kick2, [ amp: [0.4, 0.1, 0.5].choose, freq: 73 ]) };
 			(beat * 0.5).wait;
 			s.bind { Synth(\kick, [ amp: [0.8, 0.6, 0].choose, freq: 72 ]) };
 			(beat * 1).wait;
@@ -462,7 +462,7 @@ section1 = Routine({
 			s.bind { Synth(\snare, [ amp: 0.5, delay: 25/140 ]) };
 			s.bind { Synth(\kick, [ amp: 0.3, freq: 65 ]) };
 			(beat * 1.0).wait;
-			s.bind { Synth(\kick, [ amp: 0.6, freq: 70 ]) };
+			s.bind { Synth(\kick2, [ amp: 0.6, freq: 70 ]) };
 			(beat * 0.5).wait;
 			s.bind { Synth(\kick) };
 			(beat * 1.0).wait;
@@ -568,7 +568,7 @@ section1 = Routine({
 });
 
 section2 = Routine({
-	var bass;
+	var bass, sweep, gun, drums;
 
 	bass = {
 		fork {
@@ -661,17 +661,90 @@ section2 = Routine({
 			play.(\bass, beat * 0.5, [ freq: (root + 7).midicps ]);
 		};
 	};
+	sweep = {
+		fork {
+			// m9
+			play.(\sweep, beat * 1.5, [ freq: 38.midicps * 2, lowDuration: beat * 0.5, amp: 1.1 ]);
+			play.(\sweep, beat * 1.5, [ freq: 38.midicps * 2, lowDuration: beat * 0.47 ]);
+			play.(\sweep, beat * 4, [ freq: 38.midicps * 2, lowDuration: beat * 0.59 ]);
+
+			// m10
+			play.(\sweep, beat * 1.5, [ freq: 36.midicps * 2, lowDuration: beat * 0.5, amp: 1.5 ]);
+			play.(\sweep, beat * 1.5, [ freq: 36.midicps * 2, lowDuration: beat * 0.4 ]);
+			play.(\sweep, beat * 4, [ freq: 33.midicps * 2, lowDuration: beat * 0.58 ]);
+
+			// m11
+			play.(\sweep, beat * 1.5, [ freq: 38.midicps * 2, lowDuration: beat * 0.35, amp: 1.5 ]);
+			play.(\sweep, beat * 1.5, [ freq: 38.midicps * 2, lowDuration: beat * 0.54]);
+			play.(\sweep, beat * 4, [ freq: 38.midicps * 2, lowDuration: beat * 0.6 ]);
+
+			// m12
+			play.(\sweep, beat * 1.5, [ freq: 36.midicps * 2, lowDuration: beat * 0.5 ]);
+			play.(\sweep, beat * 1.5, [ freq: 36.midicps * 2, lowDuration: beat * 0.4 ]);
+			play.(\sweep, beat * 4, [ freq: 33.midicps * 2, lowDuration: beat * 0.55 ]);
+
+		};
+	};
+
+	gun = {
+		fork {
+			// m9
+			s.bind { Synth(\gun2, [ rate: 0.75, amp: 0.6 ]) };
+			(beat * 7).wait;
+
+			// m10
+			s.bind { Synth(\gun2, [ rate: 0.84, amp: 0.6 ]) };
+			(beat * 7).wait;
+
+			// m9
+			s.bind { Synth(\gun2, [ rate: 0.65, amp: 0.5 ]) };
+			(beat * 7).wait;
+
+			// m10
+			s.bind { Synth(\gun2, [ rate: 1.1, amp: 0.5 ]) };
+			(beat * 7).wait;
+
+		};
+	};
+
+	drums = {
+		fork {
+			// m9
+			s.bind { Synth(\kick2) };
+			(beat * 1.5).wait;
+			s.bind { Synth(\kick, [ amp: 0.4 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\snare, [ delay: 30/140 ]) };
+			(beat * 1.5).wait;
+			s.bind { Synth(\kick2, [ amp: 0.6] ) };
+			(beat * 1.0).wait;
+			s.bind { Synth(\kick2, [ amp: 0.3 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\kick, [ amp: 0.7 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\kick, [ freq: 80, amp: 0.4 ] ) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\snare, [ delay: 15/140 ]) };
+			beat.wait;
+
+			// m10
+			s.bind { Synth(\kick2) };
+
+		};
+	};
 
 	bass.();
+	sweep.();
+	gun.();
+	drums.();
 });
 
 Routine({
-
-	section2.play;
-	(beat * (7 * 8)).wait;
-	//section1.play;
+	section1.play;
 	(beat * (7 * 8)).wait;
 	section1.reset;
 	section2.play;
+	(beat * (7 * 8)).wait;
 }).play;
+
 )
