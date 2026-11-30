@@ -428,9 +428,9 @@ section1 = Routine({
 			(beat * 2).wait;
 			s.bind { Synth(\kick) };
 			(beat * 0.5).wait;
-			s.bind { Synth(\kick2, [ amp: [0.8, 0.7].choose ]) };
+			s.bind { Synth(\kick2, [ amp: 0.5 ]) };
 			(beat * 1.0).wait;
-			s.bind { Synth(\kick, [ amp: [0.5, 0.3].choose ] ) };
+			s.bind { Synth(\kick, [ amp: 0.3 ] ) };
 			(beat * 0.5).wait;
 			s.bind { Synth(\kick2, [ amp: 1.05, freq: 80 ]) };
 			(beat * 0.5).wait;
@@ -728,7 +728,71 @@ section2 = Routine({
 			beat.wait;
 
 			// m10
+			s.bind { Synth(\kick2, [ amp: 0.5 ]) };
+			(beat * 1.5).wait;
+			s.bind { Synth(\kick, [ amp: 0.3 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\snare, [ delay: 15/140 ]) };
+			(beat * 1.5).wait;
+			s.bind { Synth(\kick2, [ amp: 0.3] ) };
+			(beat * 1.0).wait;
+			s.bind { Synth(\kick2, [ amp: 0.2 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\kick, [ amp: 0.5 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\kick, [ freq: 80, amp: 0.3 ] ) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\snare, [ delay: 30/140 ]) };
+			beat.wait;
+
+			// m11
+			fork {
+				// tom
+				(beat * 5).wait;
+				s.bind { Synth(\kick, [ freq: 120, amp: 0.5 ] ) };
+				(beat * 1.5).wait;
+				s.bind { Synth(\kick, [ freq: 120, amp: 0.4 ] ) };
+			};
+
 			s.bind { Synth(\kick2) };
+			(beat * 2).wait;
+			s.bind { Synth(\snare, [ delay: 30/140 ]) };
+			(beat * 1.5).wait;
+			s.bind { Synth(\kick2) };
+			(beat * 1.0).wait;
+			s.bind { Synth(\kick, [ amp: 0.4 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\kick) };
+			(beat * 1.0).wait;
+			s.bind { Synth(\snare, [ delay: 15/140 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\kick, [ amp: 0.4 ]) };
+			(beat * 0.5).wait;
+
+			// m12
+			fork {
+				// tom
+				(beat * 4).wait;
+				s.bind { Synth(\kick, [ freq: 104, amp: 0.4 ] ) };
+				(beat * 1.5).wait;
+				s.bind { Synth(\kick, [ freq: 120, amp: 0.5 ] ) };
+			};
+			s.bind { Synth(\kick2) };
+			(beat * 1.5).wait;
+			s.bind { Synth(\kick, [ amp: 0.3 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\snare, [ delay: 30/140 ]) };
+			(beat * 1.5).wait;
+			s.bind { Synth(\kick2, [ amp: 0.3 ]) };
+			(beat * 1.0).wait;
+			s.bind { Synth(\kick2, [ amp: 0.2 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\kick, [ amp: 0.5 ]) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\kick, [ freq: 80, amp: 0.3 ] ) };
+			(beat * 0.5).wait;
+			s.bind { Synth(\snare, [ delay: 30/140 ]) };
+			beat.wait;
 
 		};
 	};
@@ -742,9 +806,19 @@ section2 = Routine({
 Routine({
 	section1.play;
 	(beat * (7 * 8)).wait;
-	section1.reset;
+
 	section2.play;
 	(beat * (7 * 8)).wait;
+
+	section1.reset;
+	section2.reset;
+
+	section1.play;
+	(beat * (7 * 8)).wait;
+
+	section2.play;
+	(beat * (7 * 8)).wait;
+
 }).play;
 
 )
