@@ -1,5 +1,5 @@
 (
-s.options.memSize = 8192 * 4;
+s.options.memSize = 8192 * 8;
 s.boot;
 )
 
@@ -65,7 +65,7 @@ SynthDef(\bass, {
 	snd = TWChoose.ar(gate, [LPF.ar(snd, LFNoise2.kr(140/60).clip2.range(200, 18000)), RLPF.ar(snd, LFNoise2.kr(140/30).clip2.range(200, 4000), 0.6)], [0.95, 0.05]);
 	LocalOut.ar(snd);
 	snd = HPF.ar(snd, Line.ar(80, 60, 10/140));
-	snd = LPF.ar(snd, Line.ar(8000, 1500, 30/140));
+	snd = LPF.ar(snd, Line.ar(6000, 1500, 30/140));
 
 	snd = snd * Env.asr(0, 1, 0.15, curve: 4).ar(Done.freeSelf, Impulse.kr(0) + gate);
 	snd = snd * \amp.kr(1) * -26.dbamp;
@@ -230,6 +230,35 @@ SynthDef(\guitar, {
 	Out.ar(\out.kr(0), snd);
 }).add;
 
+SynthDef(\powerChord, {
+	var snd, gate, dur;
+	gate = \gate.kr(1);
+	dur = \duration.kr(60/140);
+
+	snd = Pluck.ar(
+		PinkNoise.ar * Env.asr(0.0001, 1.0, (60/140)*4).ar(Done.freeSelf, Impulse.kr(0) + gate),
+		Impulse.ar(140/30) + Dust.ar(1),
+		(60/140)*3,
+		\freq.kr(69.midicps).reciprocal,
+		60/140,
+		0.3
+	);
+	snd = LeakDC.ar(snd);
+	snd = [snd, DelayN.ar(snd, 0.5, (60/140) + Dust.ar(1))];
+
+	snd = BLowShelf.ar(snd, 293, 0.8, -10);
+	snd = BHiShelf.ar(snd, 2349, 1, -10);
+	snd = (snd * 26).tanh;
+	snd = BLowShelf.ar(snd, 293, 1, 10);
+	snd = BHiShelf.ar(snd, 2349, 1, 10);
+
+	//snd = snd + (GVerb.ar(snd, 32, 0.8, damping:0.001) * -28.dbamp);
+
+	snd = snd * -25.dbamp;
+	snd = Limiter.ar(snd);
+	Out.ar(\out.kr(0), snd);
+}).add;
+
 SynthDef(\sweep, {
 	var snd, freq, rate, dur, lowdur;
 	rate = 3;
@@ -241,15 +270,19 @@ SynthDef(\sweep, {
 	2.do {
 		snd = RLPF.ar(snd, LFNoise2.kr(rate).linexp(-1, 1, 1000, 2500), 0.28);
 	};
-	snd = snd + HPF.ar(Splay.ar(DelayC.ar(snd, 0.1, LFNoise2.kr(3 ! 5).linlin(-1 , 1, 0, 0.005))), 1000);
+	snd = snd.fold2;
+	snd = snd + HPF.ar(Splay.ar(DelayC.ar(snd, 0.1, LFNoise2.kr(3 ! 5).linlin(-1 , 1, 0, 0.005))), 500);
 	snd = snd.fold2;
 	snd = snd * Env.linen(0.01, dur, 0.1).ar(Done.freeSelf);
+	snd = LPF.ar(snd, 9800);
 	snd = snd * -25.dbamp;
 	snd = Limiter.ar(snd);
 	Out.ar(\out.kr(0), snd);
 }).add;
 
 )
+
+Synth(\powerChord);
 
 Synth(\sweep,  [freq: 38.midicps * 2, duration: (30/160)*8, lowDuration: 30/160]);
 Synth(\sweep,  [freq: 36.midicps * 2, duration: (30/160)*8, lowDuration: 30/160]);
@@ -262,8 +295,9 @@ Synth(\snare);
 Synth(\gun);
 Synth(\gun2);
 
+
 (
-var s, bpm, beat, root, play, section1, section2;
+var s, bpm, beat, root, play, play2, section1, section2;
 s = Server.default;
 bpm = 140;
 beat = 60 / bpm;
@@ -277,6 +311,19 @@ play = { |synthDef, duration, args|
 	duration.wait;
 	s.bind { synth.set(\gate, 0) };
 
+};
+
+play2 = { |synthDef, duration, args1, args2|
+	var synth1, synth2;
+	s.bind {
+		synth1 = Synth(synthDef, args1 ++ [ duration: duration]);
+		synth2 = Synth(synthDef, args2 ++ [ duration: duration]);
+	};
+	duration.wait;
+	s.bind {
+		synth1.set(\gate, 0);
+		synth2.set(\gate, 0);
+	};
 };
 
 section1 = Routine({
@@ -568,7 +615,7 @@ section1 = Routine({
 });
 
 section2 = Routine({
-	var bass, sweep, gun, drums;
+	var bass, sweep, gun, drums, guitar;
 
 	bass = {
 		fork {
@@ -749,9 +796,9 @@ section2 = Routine({
 			fork {
 				// tom
 				(beat * 5).wait;
-				s.bind { Synth(\kick, [ freq: 120, amp: 0.5 ] ) };
-				(beat * 1.5).wait;
 				s.bind { Synth(\kick, [ freq: 120, amp: 0.4 ] ) };
+				(beat * 1.5).wait;
+				s.bind { Synth(\kick, [ freq: 120, amp: 0.3 ] ) };
 			};
 
 			s.bind { Synth(\kick2) };
@@ -773,9 +820,9 @@ section2 = Routine({
 			fork {
 				// tom
 				(beat * 4).wait;
-				s.bind { Synth(\kick, [ freq: 104, amp: 0.4 ] ) };
+				s.bind { Synth(\kick, [ freq: 104, amp: 0.3 ] ) };
 				(beat * 1.5).wait;
-				s.bind { Synth(\kick, [ freq: 120, amp: 0.5 ] ) };
+				s.bind { Synth(\kick, [ freq: 120, amp: 0.4 ] ) };
 			};
 			s.bind { Synth(\kick2) };
 			(beat * 1.5).wait;
@@ -797,10 +844,37 @@ section2 = Routine({
 		};
 	};
 
+	guitar = {
+		fork {
+			// m9
+			play2.(\powerChord, beat*6, [ freq: 69.midicps ], [ freq: 62.midicps ]);
+			beat.wait;
+
+			// m10
+			play2.(\powerChord, beat*4, [ freq: 67.midicps ], [ freq: 60.midicps ]);
+			(beat * 0.5).wait;
+			play2.(\powerChord, beat*2, [ freq: 64.midicps ], [ freq: 57.midicps ]);
+			(beat * 0.5).wait;
+
+			// m11
+			play2.(\powerChord, beat*6, [ freq: 69.midicps ], [ freq: 62.midicps ]);
+			beat.wait;
+
+			// m12
+			play2.(\powerChord, beat*4, [ freq: 67.midicps ], [ freq: 60.midicps ]);
+			(beat * 0.5).wait;
+			play2.(\powerChord, beat*2, [ freq: 64.midicps ], [ freq: 57.midicps ]);
+			(beat * 0.5).wait;
+
+		}
+	};
+
 	bass.();
 	sweep.();
 	gun.();
 	drums.();
+	guitar.();
+
 });
 
 Routine({
@@ -810,6 +884,7 @@ Routine({
 	section2.play;
 	(beat * (7 * 8)).wait;
 
+
 	section1.reset;
 	section2.reset;
 
@@ -818,6 +893,7 @@ Routine({
 
 	section2.play;
 	(beat * (7 * 8)).wait;
+
 
 }).play;
 
