@@ -255,11 +255,12 @@ SynthDef(\sweep, {
 }).add;
 
 SynthDef(\guitar2, {
-	var exciter, snd, env, decay, drive, freq;
+	var exciter, snd, env, decay, drive, freq, coef, tremolo;
 
 	decay = \decay.kr((60/140) * 3);
 	drive = \drive.kr(6);
 	freq = \freq.kr(440);
+	coef = \coef.kr(0.80);
 
 	exciter = (WhiteNoise.ar(1) + Impulse.ar(0)) * Env.perc(0.001, 0.015).ar();
 
@@ -269,9 +270,10 @@ SynthDef(\guitar2, {
 		0.1,
 		(freq * [1, 0.5]).reciprocal,
 		decay,
-		LFNoise0.kr(30/140).linlin(-1, 1, 0.58, \coef.kr(0.70)),
+		LFNoise0.kr(30/140).linlin(-1, 1, coef - 0.3, coef),
 	).sum;
 
+	snd = snd + (SinOsc.ar(freq * 0.5) * Env.perc(0.001, decay / 5).ar());
 	snd = snd * -5.dbamp;
 
 	snd = HPF.ar(snd, 120);
@@ -285,12 +287,14 @@ SynthDef(\guitar2, {
 
 	snd = BPeakEQ.ar(snd, 140, 0.7, 5);
 	snd = BPeakEQ.ar(snd, 2500, 1.2, 3);
-	snd = LPF.ar(snd, 3500);
-	snd = LPF.ar(snd, 4200);
+	snd = LPF.ar(snd, LFNoise2.kr(2).linlin(-1, 1, 3500, 3700));
+	snd = LPF.ar(snd, LFNoise2.kr(2).linlin(-1, 1, 4100, 4300));
+
+	tremolo = SinOsc.kr((60*14)/140).range(1 - 0.55, 1);
 
 	env = Env.linen(0.001, decay, 0.1).ar(Done.freeSelf);
 	snd = snd * -12.dbamp;
-	snd = Pan2.ar(snd * env * \amp.kr(0.5), \pan.kr(-0.25));
+	snd = Pan2.ar(snd * env * \amp.kr(0.5) * tremolo, \pan.kr(-0.25));
 	Out.ar(\out.kr(0), snd);
 }).add;
 
@@ -858,6 +862,7 @@ section2 = Routine({
 
 	guitar = {
 		fork {
+
 			// m9
 			play2.(\guitar2, beat*0.5, [ freq: 69.midicps ], [ freq: 62.midicps ]);
 			play2.(\guitar2, beat*0.5, [ freq: 69.midicps ], [ freq: 62.midicps ]);
@@ -902,29 +907,28 @@ section2 = Routine({
 			play2.(\guitar2, beat, [ freq: 64.midicps ], [ freq: 57.midicps ]);
 			(beat * 1.5).wait;
 
-			// m13
-			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 15, amp: 0.3 ], [ freq: 38.midicps, drive: 15, amp: 0.3 ]);
-			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 15, amp: 0.3 ], [ freq: 38.midicps, drive: 15, amp: 0.3 ]);
-			play2.(\guitar2, beat, [ freq: 48.midicps, drive: 15, amp: 0.3 ], [ freq: 41.midicps, drive: 15, amp: 0.3 ]);
-			play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 15, amp: 0.3 ], [ freq: 41.midicps, drive: 15, amp: 0.3 ]);
-			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 15, amp: 0.3 ], [ freq: 38.midicps, drive: 15, amp: 0.3 ]);
-			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 15, amp: 0.3 ], [ freq: 38.midicps, drive: 15, amp: 0.3 ]);
-			play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 15, amp: 0.3 ], [ freq: 41.midicps, drive: 15, amp: 0.3 ]);
-			play2.(\guitar2, beat*0.5, [ freq: 50.midicps, drive: 15, amp: 0.3 ], [ freq: 43.midicps, drive: 15, amp: 0.3 ]);
-			play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 15, amp: 0.3 ], [ freq: 41.midicps, drive: 15, amp: 0.3 ]);
+			// m13 - m15
+			3.do {
+				play2.(\guitar2, beat, [ freq: 45.midicps, drive: 55, amp: 0.3 ], [ freq: 38.midicps, drive: 50, amp: 0.3 ]);
+				play2.(\guitar2, beat, [ freq: 45.midicps, drive: 55, amp: 0.3 ], [ freq: 38.midicps, drive: 50, amp: 0.3 ]);
+				play2.(\guitar2, beat, [ freq: 48.midicps, drive: 55, amp: 0.4 ], [ freq: 41.midicps, drive: 50, amp: 0.3 ]);
+				play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 15, amp: 0.3, coef: 0.99 ], [ freq: 41.midicps, drive: 20, amp: 0.3 ]);
+				play2.(\guitar2, beat, [ freq: 45.midicps, drive: 55, amp: 0.3 ], [ freq: 38.midicps, drive: 20, amp: 0.3 ]);
+				play2.(\guitar2, beat, [ freq: 45.midicps, drive: 55, amp: 0.3 ], [ freq: 38.midicps, drive: 20, amp: 0.3 ]);
+				play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 15, amp: 0.3, coef: 0.9 ], [ freq: 41.midicps, drive: 20, amp: 0.3 ]);
+				play2.(\guitar2, beat*0.5, [ freq: 50.midicps, drive: 15, amp: 0.3, coef: 0.9 ], [ freq: 43.midicps, drive: 20, amp: 0.3 ]);
+				play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 15, amp: 0.3, coef: 0.9 ], [ freq: 41.midicps, drive: 20, amp: 0.3 ]);
+			};
 
-			// m14
-			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 10, amp: 0.4 ], [ freq: 38.midicps, drive: 20, amp: 0.4 ]);
-			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 10, amp: 0.4 ], [ freq: 38.midicps, drive: 20, amp: 0.4 ]);
-			play2.(\guitar2, beat, [ freq: 48.midicps, drive: 10, amp: 0.4 ], [ freq: 41.midicps, drive: 20, amp: 0.4 ]);
-			play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 10, amp: 0.4 ], [ freq: 41.midicps, drive: 20, amp: 0.4 ]);
-			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 10, amp: 0.4 ], [ freq: 38.midicps, drive: 20, amp: 0.4 ]);
-			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 10, amp: 0.4 ], [ freq: 38.midicps, drive: 20, amp: 0.4 ]);
-			play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 10, amp: 0.4 ], [ freq: 41.midicps, drive: 20, amp: 0.4 ]);
-			play2.(\guitar2, beat*0.5, [ freq: 50.midicps, drive: 10, amp: 0.4 ], [ freq: 43.midicps, drive: 20, amp: 0.4 ]);
-			play2.(\guitar2, beat*0.5, [ freq: 48.midicps, drive: 10, amp: 0.4 ], [ freq: 41.midicps, drive: 20, amp: 0.4 ]);
-
-
+			// m16
+			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 50, amp: 0.35 ], [ freq: 38.midicps, drive: 50, amp: 0.3 ]);
+			play2.(\guitar2, beat, [ freq: 45.midicps, drive: 50, amp: 0.35 ], [ freq: 38.midicps, drive: 50, amp: 0.3 ]);
+			play2.(\guitar2, beat, [ freq: 48.midicps, drive: 50, amp: 0.4 ], [ freq: 41.midicps, drive: 50, amp: 0.3 ]);
+			play2.(\guitar2, beat*0.5, [ freq: 50.midicps, drive: 10, amp: 0.4, coef: 0.89 ], [ freq: 45.midicps, drive: 25, amp: 0.3 ]);
+			play2.(\guitar2, beat, [ freq: 52.midicps, drive: 10, amp: 0.4 ], [ freq: 45.midicps, drive: 25, amp: 0.3 ]);
+			(beat * 0.5).wait;
+			play2.(\guitar2, beat, [ freq: 52.midicps, drive: 10, amp: 0.4, decay: beat, coef: 0.77 ], [ freq: 45.midicps, drive: 30, amp: 0.4, decay: beat*2, coef: 0.77 ]);
+			play2.(\guitar2, beat, [ freq: 55.midicps, drive: 10, amp: 0.4, decay: beat, coef: 0.75 ], [ freq: 45.midicps, drive: 30, amp: 0.4, decay: beat*2, coef: 0.55 ]);
 		}
 	};
 
@@ -942,7 +946,6 @@ Routine({
 
 	section2.play;
 	(beat * (7 * 8)).wait;
-
 
 	section1.reset;
 	section2.reset;
