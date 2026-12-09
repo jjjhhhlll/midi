@@ -53,6 +53,8 @@ SynthDef(\bass, {
 	buzz = BPeakEQ.ar(buzz, 3120, 0.3, 3);
 	buzz = GVerb.ar(buzz, 5, TRand.kr(0, 10, gate)) * -10.dbamp;
 
+	buzz = Env.perc(0.001, 0.2).ar(gate: gate).linexp(1, 0, 0.1, 1.0) * buzz;
+
 
 	snd = BLowShelf.ar(snd, 300, 1, 10);
 	snd = BHiShelf.ar(snd, 4186*1.5, 0.9, -10);
@@ -68,7 +70,10 @@ SynthDef(\bass, {
 	snd = LPF.ar(snd, Line.ar(6000, 1500, 30/140));
 
 	snd = snd * Env.asr(0, 1, 0.15, curve: 4).ar(Done.freeSelf, Impulse.kr(0) + gate);
-	snd = snd * \amp.kr(1) * -26.dbamp;
+	snd = snd * \amp.kr(1) * -27.dbamp;
+
+	snd = BHiShelf.ar(snd, 2349, 0.8, [5, 10, 2, 7, 4].choose);
+
 	snd = Limiter.ar(snd);
 	Out.ar(\out.kr(0), snd);
 }).add;
@@ -227,6 +232,7 @@ SynthDef(\guitar, {
 
 	snd = snd * -14.dbamp;
 	snd = Limiter.ar(snd);
+	snd = HPF.ar(snd, 200);
 	Out.ar(\out.kr(0), snd);
 }).add;
 
@@ -248,7 +254,7 @@ SynthDef(\sweep, {
 	snd = snd.fold2;
 	snd = snd * Env.linen(0.01, dur, 0.1).ar(Done.freeSelf);
 	snd = LPF.ar(snd, 9800);
-	snd = snd * -21.dbamp;
+	snd = snd * -24.dbamp;
 	snd = Limiter.ar(snd);
 	snd = Pan2.ar(snd, \pan.kr(0.25));
 	Out.ar(\out.kr(0), snd);
@@ -314,6 +320,7 @@ SynthDef(\guitar2, {
 
 	env = Env.linen(0.001, decay + (60/140), 0.1).ar(Done.freeSelf);
 	snd = snd * -12.dbamp;
+	snd = HPF.ar(snd, 400);
 	snd = Pan2.ar(snd * env * \amp.kr(0.5), \pan.kr(-0.25));
 	Out.ar(\out.kr(0), snd);
 }).add;
