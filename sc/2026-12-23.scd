@@ -42,7 +42,7 @@ SynthDef(\kick, {
 
 	snd = SinOsc.ar(60) + SinOsc.ar(63);
 
-	snd = BLowShelf.ar(snd, 120, 1.0, 8*velocity);
+	snd = BLowShelf.ar(snd, 120, 1.0, 5*velocity);
 	snd = snd * Env.perc(0.015, [0.8, 0.3] * velocity, curve: -2).ar;
 
 
@@ -81,7 +81,7 @@ SynthDef(\snare, {
 	snd = snd * Env.perc(0.01, [0.08, 0.04, 0.01] * velocity, curve: -7).ar;
 	snd = snd * [0, -5, -10].dbamp;
 	snd = snd.sum;
-	snd = snd * -10.dbamp;
+	snd = snd * -15.dbamp;
 	snd = snd + (SinOsc.ar(XLine.ar(3500, 200, 0.02)) * Env.perc(0.001, 0.05).ar);
 	snd = snd + (SinOsc.ar(XLine.ar(6300, 100, 0.02)) * Env.perc(0.001, 0.02).ar * -10.dbamp);
 	snd = snd + (BPF.ar(WhiteNoise.ar, 2234, 0.2) * Env.perc(0.02, 0.11).ar * 5.dbamp);
@@ -103,7 +103,7 @@ SynthDef(\cowbell, {
 	var snd, velocity;
 	velocity = \velocity.kr(1.0);
 
-	snd = SinOsc.ar(745 * [1, 1.6] * XLine.ar(2, 1, 0.003));
+	snd = SinOsc.ar(1665 * [1, 1.6] * XLine.ar(2, 1, 0.003));
 	snd = snd.sum;
 	snd = snd * Env.perc(0.001, 0.03).ar;
 	snd = LPF.ar(snd, velocity.linexp(0, 1, 3200, 16e3));
@@ -132,7 +132,7 @@ tatum = beat/4;
 probabilityMap = Dictionary[
 	\kick ->    "9... .... .... .... 9... .... 1..1 ....",
 	\snare ->   ".... .... 9... .... .... 1.12 9... ....",
-	\click ->   ".8.8 ...9 ..9. ...9 .9.. .9.. .... 1139",
+	\click ->   ".8.8 ...8 ..8. ...8 .8.. .8.. .... 1138",
 	\cowbell -> ".... .... .... .57. ...9 .... .... .27.",
 ];
 
